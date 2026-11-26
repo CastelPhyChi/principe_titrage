@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction aux titrages colorimétriques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1c2333; --muted:#5d6678; --line:#e2e6ed;
+    --A:#2563eb; --B:#dc2626; --C:#16a34a; --D:#9333ea; --accent:#4f46e5; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Source Sans 3",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.45}
+  header{max-width:1180px;margin:0 auto;padding:22px 20px 6px}
+  h1{font-size:1.55rem;margin:0 0 2px;letter-spacing:-.01em;text-align:center}
+  header p{margin:0;color:var(--muted)}
+  main{max-width:1180px;margin:0 auto;padding:14px 20px 30px;display:grid;
+    grid-template-columns:minmax(300px,560px) 1fr;gap:18px;align-items:start}
+  @media (max-width:880px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:700}
+  .scene-card{padding:8px}
+  #scene{width:auto;height:auto;max-width:100%;max-height:max(420px, calc(100vh - 150px));margin:0 auto}
+  #status{grid-column:1 / -1;min-height:120px}
+  .eq-card{grid-column:1 / -1}
+  @media (max-width:880px){.scene-card{position:static}}
+  canvas{display:block;width:100%;height:auto}
+  #scene{touch-action:manipulation}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;padding:6px 4px 8px;margin-bottom:4px;font-size:.95rem;color:var(--ink);border-bottom:1px solid var(--line)}
+
+  .eq-layout{display:grid;grid-template-columns:minmax(240px,1fr) minmax(420px,1.5fr);gap:18px;align-items:center}
+  @media (max-width:880px){.eq-layout{grid-template-columns:1fr}}
+  .eq-card .equation{font-size:1.75rem;padding:0 0 2px}
+  .h2note{text-transform:none;letter-spacing:0;font-weight:400}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .col{display:flex;flex-direction:column;gap:14px}
+
+  /* Équation */
+  .equation{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
+    font-size:1.7rem;font-weight:600;padding:6px 0 12px}
+  .equation .co{text-align:right}
+  .equation .arrow{margin:0 6px;color:var(--muted)}
+  .equation .plus{margin:0 4px;color:var(--muted)}
+  .species{display:inline-flex;align-items:center;gap:3px}
+  .steppers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .stepper{border:1px solid var(--line);border-radius:10px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .stepper .lab{font-size:.95rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:3px}
+  .stepper .ctl{display:flex;align-items:center;gap:4px}
+  .stepper .val{font-size:1.2rem;font-weight:700;min-width:1em;text-align:center}
+  button{font:inherit;cursor:pointer}
+  .round{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#f8fafc;font-size:1.1rem;font-weight:700;color:var(--ink);line-height:1}
+  .round:hover:not(:disabled){background:#eef2ff;border-color:#c7d2fe}
+  .round:disabled{opacity:.35;cursor:default}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .slider{margin-top:8px}
+  .spect-toggle{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:.95rem;cursor:pointer}
+  .spect-toggle input{accent-color:var(--accent);width:16px;height:16px}
+  #spectRow{margin-top:6px}
+  .spect-line{text-align:center;font-size:.9rem;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+  .tally.small{grid-template-columns:repeat(15,9px);gap:3px 2px}
+  .tally.small .tk{width:9px;height:9px}
+  .tk-E{border-radius:50%;background:radial-gradient(circle at 78% 30%, transparent 52%, #eab308 54%)}
+  .tk-F{background:#ec4899;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  body.rep-A .tk-E, body.rep-A .tk-F, body.rep-B .tk-E, body.rep-B .tk-F{background:#cbd5e1}
+  body.rep-A .tk-E, body.rep-B .tk-E{background:radial-gradient(circle at 78% 30%, transparent 52%, #cbd5e1 54%)}
+  .eq-card .round{width:28px;height:28px;font-size:1rem}
+  .slider label{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:4px}
+  input[type=range]{width:100%;accent-color:var(--A)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{border:1px solid var(--line);background:#f8fafc;border-radius:10px;padding:8px 12px;font-weight:600;color:var(--ink)}
+  .btn:hover:not(:disabled){background:#eef2ff;border-color:#c7d2fe}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover:not(:disabled){background:#4338ca}
+  .btn.on{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+  .btn:disabled{opacity:.45;cursor:default}
+  .scene-wrap{position:relative}
+  .btn.reset{display:block;margin:6px auto 2px;font-size:.92rem;padding:6px 12px;background:#fff}
+  .viewopts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:.95rem;color:var(--muted);padding:0 4px;margin-bottom:-4px}
+  .viewopts label{display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)}
+  .viewopts input{accent-color:var(--accent);width:16px;height:16px}
+  .repwrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .repwrap select{margin-left:23px}
+  .viewopts select{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  body.rep-A .tk-B, body.rep-A .tk-C, body.rep-A .tk-D,
+  body.rep-B .tk-A, body.rep-B .tk-C, body.rep-B .tk-D{background:#cbd5e1;box-shadow:none}
+  body.rep-A .legend [data-sp]:not([data-sp="A"]) svg *,
+  body.rep-B .legend [data-sp]:not([data-sp="B"]) svg *{fill:#cbd5e1;stroke:#64748b}
+  .toggles{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:.95rem}
+  .toggles label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .toggles input{accent-color:var(--accent);width:16px;height:16px}
+  .predict{margin-top:12px;display:flex;align-items:center;gap:8px;font-size:.95rem;flex-wrap:wrap}
+  .predict input{width:80px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+
+  /* Statut */
+  .phase{display:inline-block;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    padding:3px 9px;border-radius:999px;margin-bottom:8px}
+  .ph-start{background:#f1f5f9;color:#475569}
+  .ph-before{background:#dbeafe;color:#1e40af}
+  .ph-eq{background:#dcfce7;color:#166534}
+  .ph-after{background:#fee2e2;color:#991b1b}
+  #status p{margin:0 0 6px}
+  .relation{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.98rem}
+  .relation b{white-space:nowrap}
+  .fracline{display:flex;align-items:center;flex-wrap:nowrap;gap:4px 6px;margin-top:6px;font-weight:600}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25}
+  .frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px 1px}
+  .frac>span:last-child{padding-top:1px}
+  .fracline .arr{margin:0 8px;font-size:1.15rem}
+  .feedback{margin-top:8px;font-weight:600}
+  .ok{color:#15803d}.ko{color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:.97rem;margin-top:4px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}
+  th{font-size:.82rem;color:var(--muted);font-weight:600}
+  td:first-child,th:first-child{text-align:left}
+  td.num{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.08rem}
+  .bilan td{vertical-align:top;transition:background-color .4s}
+  .bilan tr.eqrow td{background:#dcfce7}
+  .bilan th:nth-child(1),.bilan td:nth-child(1){width:110px}
+  .bilan th:nth-child(2),.bilan td:nth-child(2),.bilan th:nth-child(3),.bilan td:nth-child(3){text-align:left}
+  .bilan td:nth-child(2){border-right:1px solid var(--line)}
+  .q{font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums;margin-bottom:4px}
+  .sub{display:block;font-size:.8rem;color:var(--muted)}
+  .tally{display:grid;grid-template-columns:repeat(10,13px);gap:3px;min-height:13px;align-content:start}
+  .tk{width:13px;height:13px;display:inline-block;flex:none}
+  .tk-A{background:var(--A);clip-path:polygon(50% 4%,100% 96%,0 96%)}
+  .tk-B{background:radial-gradient(circle at 35% 35%,#fca5a5,var(--B) 50%,#7f1d1d);border-radius:50%}
+  .tk-C{background:var(--C);border-radius:3px;box-shadow:inset 0 0 0 1px #14532d}
+  .tk-D{background:var(--D);clip-path:polygon(50% 0,63% 35%,100% 38%,71% 61%,80% 98%,50% 77%,20% 98%,29% 61%,0 38%,37% 35%)}
+  .tk.in{animation:tkIn .4s ease-out}
+  .tk.out{animation:tkOut .55s ease-in forwards}
+  @keyframes tkIn{0%{transform:scale(0);opacity:0}70%{transform:scale(1.35);opacity:1}100%{transform:scale(1)}}
+  @keyframes tkOut{0%{transform:scale(1)}35%{transform:scale(1.4);filter:drop-shadow(0 0 4px #facc15) brightness(1.3)}100%{transform:scale(0);opacity:0}}
+  .xline{margin-top:8px;font-size:.95rem;color:var(--muted)}
+  .hidden{display:none!important}
+  .note{font-size:.88rem;color:var(--muted);margin:0}
+  .masked{filter:blur(6px);user-select:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Introduction aux titrages colorimétriques</h1>
+</header>
+
+<main>
+    <section class="card eq-card">
+      <h2>Équation de la réaction support du titrage</h2>
+      <div class="eq-layout">
+      <div>
+        <div class="equation" id="equation"></div>
+        <div class="spect-line hidden" id="spectLine"></div>
+      </div>
+      <div class="eq-ctl">
+      <div class="steppers">
+        <div class="stepper">
+          <div class="lab"><svg width="14" height="13" viewBox="0 0 18 16"><polygon points="9,1 17,15 1,15" fill="#2563eb"/></svg>a</div>
+          <div class="ctl"><button class="round" data-c="a" data-d="-1" aria-label="Diminuer a">−</button><span class="val" id="va">1</span><button class="round" data-c="a" data-d="1" aria-label="Augmenter a">+</button></div>
+        </div>
+        <div class="stepper">
+          <div class="lab"><svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#dc2626"/></svg>b</div>
+          <div class="ctl"><button class="round" data-c="b" data-d="-1" aria-label="Diminuer b">−</button><span class="val" id="vb">1</span><button class="round" data-c="b" data-d="1" aria-label="Augmenter b">+</button></div>
+        </div>
+        <div class="stepper">
+          <div class="lab"><svg width="13" height="13" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" fill="#16a34a"/></svg>c</div>
+          <div class="ctl"><button class="round" data-c="c" data-d="-1" aria-label="Diminuer c">−</button><span class="val" id="vc">1</span><button class="round" data-c="c" data-d="1" aria-label="Augmenter c">+</button></div>
+        </div>
+        <div class="stepper">
+          <div class="lab"><svg width="14" height="14" viewBox="0 0 16 16"><polygon points="8,0.8 10,5.6 15.2,6 11.2,9.4 12.5,14.6 8,11.8 3.5,14.6 4.8,9.4 0.8,6 6,5.6" fill="#9333ea" stroke="#581c87" stroke-width="1"/></svg>d</div>
+          <div class="ctl"><button class="round" data-c="d" data-d="-1" aria-label="Diminuer d">−</button><span class="val" id="vd">0</span><button class="round" data-c="d" data-d="1" aria-label="Augmenter d">+</button></div>
+        </div>
+      </div>
+      <label class="spect-toggle"><input type="checkbox" id="tSpect"> Espèces spectatrices</label>
+      <div class="steppers hidden" id="spectRow">
+        <div class="stepper">
+          <div class="lab"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 1.5 A6.5 6.5 0 1 0 14.5 9 A5.2 5.2 0 0 1 8 1.5 Z" fill="#eab308" stroke="#a16207" stroke-width="1"/></svg>e</div>
+          <div class="ctl"><button class="round" data-c="e" data-d="-1" aria-label="Diminuer e">−</button><span class="val" id="ve">1</span><button class="round" data-c="e" data-d="1" aria-label="Augmenter e">+</button></div>
+        </div>
+        <div class="stepper">
+          <div class="lab"><svg width="14" height="14" viewBox="0 0 16 16"><polygon points="8,1 13.5,8 8,15 2.5,8" fill="#ec4899" stroke="#9d174d" stroke-width="1"/></svg>f</div>
+          <div class="ctl"><button class="round" data-c="f" data-d="-1" aria-label="Diminuer f">−</button><span class="val" id="vf">1</span><button class="round" data-c="f" data-d="1" aria-label="Augmenter f">+</button></div>
+        </div>
+      </div>
+      <div class="slider">
+        <label for="nA"><span>Quantité initiale de A dans l'erlenmeyer : n(A)<sub>0</sub></span><b id="nAval">8 mmol</b></label>
+        <input type="range" id="nA" min="1" max="24" step="1" value="8">
+      </div>
+      <p class="note" style="margin:4px 0 0;font-size:.8rem">Modifier un réglage remet la simulation à zéro.</p>
+      </div>
+      </div>
+    </section>
+
+    <section class="card" id="status" aria-live="polite"></section>
+
+  <div class="col">
+  <div class="card scene-card">
+    <div class="legend">
+      <span data-sp="A"><svg width="18" height="16" viewBox="0 0 18 16"><polygon points="9,1 17,15 1,15" fill="#2563eb" stroke="#1e3a8a" stroke-width="1"/></svg>A : espèce titrée</span>
+      <span data-sp="B"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/></svg>B : espèce titrante</span>
+      <span data-sp="C"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="#16a34a" stroke="#14532d" stroke-width="1"/></svg>C : produit</span>
+      <span id="legD" data-sp="D"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,0.8 10,5.6 15.2,6 11.2,9.4 12.5,14.6 8,11.8 3.5,14.6 4.8,9.4 0.8,6 6,5.6" fill="#9333ea" stroke="#581c87" stroke-width="1"/></svg>D : produit</span>
+      <span id="legE" data-sp="E" class="hidden"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 A6.5 6.5 0 1 0 14.5 9 A5.2 5.2 0 0 1 8 1.5 Z" fill="#eab308" stroke="#a16207" stroke-width="1"/></svg>E : spectatrice (avec A)</span>
+      <span id="legF" data-sp="F" class="hidden"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1 13.5,8 8,15 2.5,8" fill="#ec4899" stroke="#9d174d" stroke-width="1"/></svg>F : spectatrice (avec B)</span>
+      <span style="font-weight:700">1 particule = 1 mmol</span>
+    </div>
+    <div class="scene-wrap">
+      <canvas id="scene" aria-label="Burette au-dessus d'un erlenmeyer. Cliquer sur le robinet pour verser une goutte."></canvas>
+      <button class="btn reset" id="btnReset" title="Remplir la burette et recommencer le titrage">↺ Réinitialiser</button>
+    </div>
+  </div>
+  </div>
+
+  <div class="col">
+
+    <div class="viewopts">
+      <span>Afficher :</span>
+      <label><input type="checkbox" id="tNums" checked> le bilan chiffré</label>
+      <label><input type="checkbox" id="tGraph" checked> le graphique</label>
+      <div class="repwrap">
+        <label><input type="checkbox" id="tRep"> Repérage de l'équivalence</label>
+        <select id="repMode" class="hidden" aria-label="Espèce colorée">
+          <option value="B">Espèce titrante colorée</option>
+          <option value="A">Espèce titrée colorée</option>
+        </select>
+      </div>
+    </div>
+    <section class="card" id="bilanCard">
+      <h2>Bilan dans l'erlenmeyer <span style="text-transform:none;letter-spacing:0;font-weight:600">(1 particule = 1 mmol)</span></h2>
+      <table class="bilan">
+        <thead><tr><th>Espèce</th><th>Introduite / formée</th><th>Présente dans l'erlenmeyer</th></tr></thead>
+        <tbody>
+          <tr><td><span style="color:var(--A);font-weight:700">▲ A</span><span class="sub">titrée · initiale</span></td>
+            <td><div class="q" id="iA"></div><div class="tally" id="uA"></div></td>
+            <td><div class="q" id="pA"></div><div class="tally" id="tA"></div></td></tr>
+          <tr><td><span style="color:var(--B);font-weight:700">● B</span><span class="sub">titrante · versée</span></td>
+            <td><div class="q" id="iB"></div><div class="tally" id="uB"></div></td>
+            <td><div class="q" id="pB"></div><div class="tally" id="tB"></div></td></tr>
+          <tr><td><span style="color:var(--C);font-weight:700">■ C</span><span class="sub">produit · formé</span></td>
+            <td><div class="q" id="iC"></div><div class="tally" id="uC"></div></td>
+            <td><div class="q" id="pC"></div><div class="tally" id="tC"></div></td></tr>
+          <tr id="rowD"><td><span style="color:var(--D);font-weight:700">★ D</span><span class="sub">produit · formé</span></td>
+            <td><div class="q" id="iD"></div><div class="tally" id="uD"></div></td>
+            <td><div class="q" id="pD"></div><div class="tally" id="tD"></div></td></tr>
+          <tr id="rowE" class="hidden"><td><span style="color:#a16207;font-weight:700">☾ E</span><span class="sub">spectatrice (avec A)</span></td>
+            <td><div class="q" id="iE"></div><div class="tally small" id="uE"></div></td>
+            <td><div class="q" id="pE"></div><div class="tally small" id="tE"></div></td></tr>
+          <tr id="rowF" class="hidden"><td><span style="color:#be185d;font-weight:700">◆ F</span><span class="sub">spectatrice (avec B)</span></td>
+            <td><div class="q" id="iF"></div><div class="tally small" id="uF"></div></td>
+            <td><div class="q" id="pF"></div><div class="tally small" id="tF"></div></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card" id="graphCard">
+      <h2>Quantités de matière dans l'erlenmeyer en fonction du volume versé</h2>
+      <canvas id="graph" aria-label="Graphique du nombre d'entités A, B et C en fonction du volume versé"></canvas>
+    </section>
+
+
+
+  </div>
+</main>
+
+<script>
+(() => {
+  // ---------- Constantes ----------
+  const W = 520, H = 750;
+  const VMAX = 25;          // capacité de la burette (mL) = nombre d'entités B
+  const V0 = 30;            // volume initial dans l'erlenmeyer (mL)
+  const PXML = 2.6;         // hauteur de liquide par mL
+  const BUR = { x: 262, top: 40, g0: 50, g40: 350, bot: 372, hw: 20 };
+  // Erlenmeyer : col étroit puis cône
+  const ER = { cx: 262, rimY: 432, neckBot: 520, bot: 700, neckHW: 30, baseHW: 150 };
+  const TAP = { x: BUR.x, y: 404 };
+  const TIP_Y = 452;
+    const COL = { A: '#2563eb', Ad: '#1e3a8a', B: '#dc2626', Bd: '#7f1d1d', C: '#16a34a', Cd: '#14532d', D: '#9333ea', Dd: '#581c87', E: '#eab308', Ed: '#a16207', F: '#ec4899', Fd: '#9d174d' };
+  const RAD = { A: 11, B: 8, C: 9.5, D: 10, E: 7, F: 6 };
+  const GREY = ['#cbd5e1', '#64748b', '#f1f5f9'];
+  // couleurs d'une espèce (grisée si le repérage colore une autre espèce)
+  const colOf = t => (S.rep && S.rep !== t) ? GREY : [COL[t], COL[t + 'd'], t === 'B' ? '#fca5a5' : '#fff'];
+  const rad = p => p.tiny ? 4 : RAD[p.type];
+  const yOfV = v => BUR.g0 + (BUR.g40 - BUR.g0) * v / VMAX;
+  // demi-largeur intérieure de l'erlenmeyer à la hauteur y
+  const halfW = y => y <= ER.neckBot ? ER.neckHW : ER.neckHW + (ER.baseHW - ER.neckHW) * Math.min(1, (y - ER.neckBot) / (ER.bot - 14 - ER.neckBot));
+  const FONT = '"Source Sans 3", system-ui, sans-serif';
+
+  // ---------- État ----------
+  const S = {
+    a: 1, b: 1, c: 1, d: 0, e: 1, f: 1, spect: false, nA0: 8,
+    V: 0, landed: 0, parts: [], drops: [], reacts: [], rings: [], ripples: [],
+    data: [], eqAt: null, cont: false, lastDrop: 0, openUntil: 0, handle: 0,
+    clicked: false, hover: false, id: 0, t: 0,
+    liq: [186, 215, 245, 0.35],
+    showNums: true, showGraph: true, rep: null, tiny: false
+  };
+  const k = () => S.nA0 / S.a;
+  // 1 particule = 1 mmol
+  const mol = n => `${n} mmol`;           // nombre de « paquets » réactionnels
+  const VE = () => S.b * k();
+
+  // ---------- Canvas ----------
+  const cv = document.getElementById('scene');
+  const gv = document.getElementById('graph');
+  const GW = 540, GH = 300;
+  function setup(c, w, h) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = w * dpr; c.height = h * dpr;
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return x;
+  }
+  const ctx = setup(cv, W, H);
+  const gctx = setup(gv, GW, GH);
+
+  function rr(c, x, y, w, h, r) {
+    const rad = Array.isArray(r) ? r : [r, r, r, r];
+    c.beginPath();
+    c.moveTo(x + rad[0], y);
+    c.lineTo(x + w - rad[1], y); c.quadraticCurveTo(x + w, y, x + w, y + rad[1]);
+    c.lineTo(x + w, y + h - rad[2]); c.quadraticCurveTo(x + w, y + h, x + w - rad[2], y + h);
+    c.lineTo(x + rad[3], y + h); c.quadraticCurveTo(x, y + h, x, y + h - rad[3]);
+    c.lineTo(x, y + rad[0]); c.quadraticCurveTo(x, y, x + rad[0], y);
+    c.closePath();
+  }
+  const rgba = a => `rgba(${a[0] | 0},${a[1] | 0},${a[2] | 0},${a[3]})`;
+
+  // ---------- Géométrie de l'erlenmeyer ----------
+  const surfaceY = () => ER.bot - 4 - (V0 + S.landed) * PXML;
+  const bounds = () => ({ t: surfaceY() + 13, b: ER.bot - 15 });
+  // limites horizontales pour une particule à la hauteur y (marge pour la paroi inclinée)
+  const xLim = y => { const h = halfW(y) - 16; return [ER.cx - h, ER.cx + h]; };
+
+  // ---------- Particules ----------
+  function newPart(type, x, y) {
+    return { id: ++S.id, type, x, y, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30,
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * 1.2, busy: false, scale: 1, born: S.t };
+  }
+  function freePos() {
+    const b = bounds();
+    let best = null, bestD = -1;
+    for (let i = 0; i < 80; i++) {
+      const y = b.t + Math.random() * (b.b - b.t);
+      const [xl, xr] = xLim(y);
+      const x = xl + Math.random() * (xr - xl);
+      let dmin = 1e9;
+      for (const p of S.parts) dmin = Math.min(dmin, Math.hypot(p.x - x, p.y - y));
+      if (dmin > 26) return [x, y];
+      if (dmin > bestD) { bestD = dmin; best = [x, y]; }
+    }
+    return best;
+  }
+  const counts = () => {
+    const c = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+    for (const p of S.parts) if (!p.tiny) c[p.type]++;
+    return c;
+  };
+
+  function reset() {
+    Object.assign(S, { V: 0, landed: 0, parts: [], drops: [], reacts: [], rings: [], ripples: [],
+      data: [], eqAt: null, cont: false, tiny: false });
+    for (let i = 0; i < S.nA0; i++) { const [x, y] = freePos(); S.parts.push(newPart('A', x, y)); }
+    if (S.spect) for (let i = 0; i < S.e * S.nA0; i++) { const [x, y] = freePos(); S.parts.push(newPart('E', x, y)); }
+    S.data = [{ A: S.nA0, B: 0, C: 0, D: 0, E: S.spect ? S.e * S.nA0 : 0, F: 0 }];
+    // place réservée pour le nombre maximal de particules (10 par ligne) : le tableau ne bouge pas
+    const maxN = { A: S.nA0, B: VMAX, C: S.c * k(), D: S.d * k(), E: S.e * S.nA0, F: S.f * VMAX };
+    for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) for (const pre of ['t', 'u']) {
+      const el = document.getElementById(pre + t); if (!el) continue;
+      el.innerHTML = '';
+      const small = t === 'E' || t === 'F', per = small ? 15 : 10, sz = small ? 9 : 13;
+      const rows = Math.max(1, Math.ceil(maxN[t] / per));
+      el.style.minHeight = (rows * sz + (rows - 1) * 3) + 'px';
+    }
+    lastSig = ''; updateUI();
+  }
+
+  // Bilan « réaction terminée » pour un volume versé donné (stœchiométrie)
+  function record() {
+    // avancement continu (macroscopique) : droites, sans plateaux dus au caractère discret des particules
+    const n = S.landed, x = Math.min(n / S.b, S.nA0 / S.a);
+    S.data[n] = { A: S.nA0 - S.a * x, B: n - S.b * x, C: S.c * x, D: S.d * x, E: S.spect ? S.e * S.nA0 : 0, F: S.spect ? S.f * n : 0 };
+  }
+  function checkEq() {
+    if (S.eqAt === null && counts().A === 0 && S.reacts.length === 0) S.eqAt = VE();
+  }
+
+  // ---------- Versement ----------
+  // Clic sur le robinet : à l'équivalence, avec l'espèce titrante colorée, une seule goutte d'appoint
+  function tapAction() {
+    if (S.cont) { S.cont = false; return; }
+    if (S.rep === 'B' && S.eqAt !== null && !S.tiny && S.drops.length === 0 && S.reacts.length === 0 && counts().B === 0) {
+      S.tiny = true; S.clicked = true; S.openUntil = S.t + 0.18;
+      S.drops.push({ x: BUR.x, y: TIP_Y + 2, vy: 30, tiny: true });
+      return;
+    }
+    pourOne();
+  }
+  function pourOne() {
+    if (S.V >= VMAX) { S.cont = false; return false; }
+    S.V++; S.clicked = true;
+    S.openUntil = S.t + 0.28;
+    S.drops.push({ x: BUR.x + (Math.random() - .5) * 2, y: TIP_Y + 2, vy: 30 });
+    return true;
+  }
+
+  // ---------- Réaction ----------
+  function tryReact() {
+   for (let guard = 0; guard < 30; guard++) {
+    const fa = S.parts.filter(p => p.type === 'A' && !p.busy);
+    const fb = S.parts.filter(p => p.type === 'B' && !p.busy && !p.tiny);
+    if (fa.length < S.a || fb.length < S.b) return;
+    fb.sort((p, q) => q.id - p.id);           // les B arrivés le plus récemment
+    const Bs = fb.slice(0, S.b);
+    const bx = Bs.reduce((s, p) => s + p.x, 0) / Bs.length;
+    const by = Bs.reduce((s, p) => s + p.y, 0) / Bs.length;
+    fa.sort((p, q) => Math.hypot(p.x - bx, p.y - by) - Math.hypot(q.x - bx, q.y - by));
+    const As = fa.slice(0, S.a);
+    const mem = [...As, ...Bs];
+    let tx = mem.reduce((s, p) => s + p.x, 0) / mem.length;
+    let ty = mem.reduce((s, p) => s + p.y, 0) / mem.length;
+    mem.forEach(p => { p.busy = true; p.sx = p.x; p.sy = p.y; });
+    S.reacts.push({ mem, tx, ty, t: 0, dur: 0.75 + 0.07 * mem.length });
+   }
+  }
+
+  function stepReactions(dt) {
+    for (const R of [...S.reacts]) stepReaction(R, dt);
+  }
+  function stepReaction(R, dt) {
+    R.t += dt;
+    const b = bounds();
+    R.ty = Math.min(Math.max(R.ty, b.t), b.b);
+    { const [xl, xr] = xLim(R.ty); R.tx = Math.min(Math.max(R.tx, xl), xr); }
+    const approach = 0.7 * R.dur;
+    const u = Math.min(1, R.t / approach);
+    const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    R.mem.forEach((p, i) => {
+      const ang = (i / R.mem.length) * Math.PI * 2;
+      const gx = R.tx + Math.cos(ang) * 9, gy = R.ty + Math.sin(ang) * 9;
+      p.x = p.sx + (gx - p.sx) * e; p.y = p.sy + (gy - p.sy) * e;
+      p.scale = R.t > approach ? Math.max(0, 1 - (R.t - approach) / (R.dur - approach)) : 1;
+    });
+    if (R.t >= R.dur) {
+      const ids = new Set(R.mem.map(p => p.id));
+      S.parts = S.parts.filter(p => !ids.has(p.id));
+      const prods = [...Array(S.c).fill('C'), ...Array(S.d).fill('D')];
+      prods.forEach((type, i) => {
+        const ang = (i / prods.length) * Math.PI * 2 + Math.random();
+        const off = prods.length > 1 ? 11 : 0;
+        const p = newPart(type, R.tx + Math.cos(ang) * off, R.ty + Math.sin(ang) * off);
+        p.vx = Math.cos(ang) * 55; p.vy = Math.sin(ang) * 55; p.scale = 0;
+        S.parts.push(p);
+      });
+      S.rings.push({ x: R.tx, y: R.ty, t: 0 });
+      S.reacts.splice(S.reacts.indexOf(R), 1);
+      checkEq();
+    }
+  }
+
+  // ---------- Mise à jour ----------
+  function update(dt) {
+    S.t += dt;
+    // Écoulement continu
+    if (S.cont && S.t - S.lastDrop > 0.75) { S.lastDrop = S.t; if (!pourOne()) S.cont = false; }
+    // Robinet
+    const open = S.cont || S.t < S.openUntil;
+    const target = open ? Math.PI / 2 : 0;
+    S.handle += (target - S.handle) * Math.min(1, dt * 14);
+
+    // Gouttes
+    const sy = surfaceY();
+    for (let i = S.drops.length - 1; i >= 0; i--) {
+      const d = S.drops[i];
+      d.vy += 900 * dt; d.y += d.vy * dt;
+      if (d.y >= sy) {
+        S.drops.splice(i, 1);
+        const p = newPart('B', d.x + (Math.random() - .5) * 8, surfaceY() + 14);
+        p.vy = 70; S.ripples.push({ x: d.x, t: 0 });
+        if (d.tiny) { p.tiny = true; S.parts.push(p); continue; }   // goutte d'appoint : non comptée
+        if (S.spect) for (let j = 0; j < S.f; j++) {
+          const q = newPart('F', d.x + (Math.random() - .5) * 16, surfaceY() + 14 + Math.random() * 6);
+          q.vy = 60; S.parts.push(q);
+        }
+        S.parts = S.parts.filter(q => !q.tiny);   // la petite boule de la goutte d'appoint disparaît
+        S.parts.push(p);
+        S.landed++;
+        record(); checkEq();
+      }
+    }
+
+    // Mouvement brownien
+    const b = bounds();
+    for (const p of S.parts) {
+      if (p.scale < 1 && !p.busy) p.scale = Math.min(1, p.scale + dt * 4);
+      if (p.busy) continue;
+      p.vx += (Math.random() - .5) * 520 * dt;
+      p.vy += (Math.random() - .5) * 520 * dt;
+      // entraînement par l'agitateur : circulation autour du centre du liquide
+      const cy = (b.t + b.b) / 2, sw = Math.sin(S.t * 0.7) * 0.4 + 1;
+      p.vx += -(p.y - cy) * 1.8 * sw * dt;
+      p.vy += (p.x - ER.cx) * 0.45 * sw * dt;
+      const damp = Math.pow(0.35, dt);
+      p.vx *= damp; p.vy *= damp;
+      const sp = Math.hypot(p.vx, p.vy), max = 160;
+      if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.y < b.t) { p.y = b.t; p.vy = Math.abs(p.vy); }
+      if (p.y > b.b) { p.y = b.b; p.vy = -Math.abs(p.vy); }
+      const [xl, xr] = xLim(p.y);
+      if (p.x < xl) { p.x = xl; p.vx = Math.abs(p.vx); }
+      if (p.x > xr) { p.x = xr; p.vx = -Math.abs(p.vx); }
+    }
+    // Séparation douce
+    const P = S.parts;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const p = P[i], q = P[j];
+      if (p.busy || q.busy) continue;
+      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 0.01;
+      const m = rad(p) + rad(q) + 3;
+      if (d < m) {
+        const push = (m - d) / 2 * Math.min(1, dt * 12), nx = dx / d, ny = dy / d;
+        p.x -= nx * push; p.y -= ny * push; q.x += nx * push; q.y += ny * push;
+      }
+    }
+
+    for (const p of P) {
+      if (p.busy) continue;
+      p.y = Math.min(Math.max(p.y, b.t), b.b);
+      const [xl, xr] = xLim(p.y); p.x = Math.min(Math.max(p.x, xl), xr);
+    }
+
+    tryReact();
+    stepReactions(dt);
+
+    S.rings = S.rings.filter(r => (r.t += dt) < 0.7);
+    S.ripples = S.ripples.filter(r => (r.t += dt) < 0.6);
+
+    // Couleur du liquide
+    const c = counts();
+    let tgt;
+    const alpha = n => Math.min(0.5, 0.17 + 0.025 * n);
+    if (!S.rep) tgt = [186, 215, 245, 0.35];
+    else {
+      tgt = [236, 240, 244, 0.30];                                  // solution incolore
+      if (S.rep === 'A' && c.A > 0) tgt = [37, 99, 235, alpha(c.A)];
+      if (S.rep === 'B' && c.A === 0 && S.reacts.length === 0) {
+        if (c.B > 0) tgt = [220, 38, 38, alpha(c.B)];
+        else if (S.parts.some(p => p.tiny)) tgt = [220, 38, 38, 0.12];
+      }
+    }
+    for (let i = 0; i < 4; i++) S.liq[i] += (tgt[i] - S.liq[i]) * Math.min(1, dt * 3);
+  }
+
+  // ---------- Dessin ----------
+  function drawTri(c, x, y, s, rot, fill, stroke) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.beginPath(); c.moveTo(0, -12); c.lineTo(10.4, 6); c.lineTo(-10.4, 6); c.closePath();
+    c.fillStyle = fill; c.fill(); c.lineWidth = 1.2; c.strokeStyle = stroke; c.stroke();
+    c.restore();
+  }
+  function drawBall(c, x, y, r, fill, stroke, hi = '#fca5a5') {
+    const g = c.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
+    g.addColorStop(0, hi); g.addColorStop(.45, fill); g.addColorStop(1, stroke);
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+  }
+  function drawSq(c, x, y, s, rot, fill, stroke) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    rr(c, -8, -8, 16, 16, 3.5); c.fillStyle = fill; c.fill(); c.lineWidth = 1.2; c.strokeStyle = stroke; c.stroke();
+    c.restore();
+  }
+  function drawPart(p) {
+    const s = p.scale;
+    if (s <= 0.01) return;
+    if (p.busy) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad(p) + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(250,204,21,0.35)'; ctx.fill();
+    }
+    const [f, st, hi] = colOf(p.type);
+    if (p.type === 'A') drawTri(ctx, p.x, p.y, s, p.rot, f, st);
+    else if (p.type === 'B') drawBall(ctx, p.x, p.y, (p.tiny ? 3 : 7.5) * s, f, st, hi);
+    else if (p.type === 'C') drawSq(ctx, p.x, p.y, s, p.rot * 0.5, f, st);
+    else if (p.type === 'D') drawStar(ctx, p.x, p.y, s, p.rot * 0.6, f, st);
+    else if (p.type === 'E') drawMoon(ctx, p.x, p.y, s, p.rot, f, st);
+    else drawDiamond(ctx, p.x, p.y, s, p.rot * 0.4, f, st);
+  }
+  // lune (croissant) : arc extérieur + arc intérieur décalé
+  function drawMoon(c, x, y, s, rot, fill, stroke) {
+    const R = 6.5, dx = 5, h = dx / 2, yy = Math.sqrt(R * R - h * h);
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.beginPath();
+    c.arc(0, 0, R, Math.atan2(-yy, h), Math.atan2(yy, h), true);
+    c.arc(dx, 0, R, Math.atan2(yy, h - dx), Math.atan2(-yy, h - dx), false);
+    c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = 1; c.strokeStyle = stroke; c.stroke();
+    c.restore();
+  }
+  function drawDiamond(c, x, y, s, rot, fill, stroke) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.beginPath(); c.moveTo(0, -6.5); c.lineTo(4.8, 0); c.lineTo(0, 6.5); c.lineTo(-4.8, 0); c.closePath();
+    c.fillStyle = fill; c.fill(); c.lineWidth = 1; c.strokeStyle = stroke; c.stroke();
+    c.restore();
+  }
+  function drawStar(c, x, y, s, rot, fill, stroke) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 4.8 : 11, a = -Math.PI / 2 + i * Math.PI / 5;
+      i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = 1.1; c.strokeStyle = stroke; c.stroke();
+    c.restore();
+  }
+
+  function drawStand() {
+    ctx.fillStyle = '#94a3b8'; rr(ctx, 56, 18, 10, 712, 4); ctx.fill();
+    ctx.fillStyle = '#64748b'; rr(ctx, 22, 724, 120, 16, 5); ctx.fill();
+    for (const y of [140, 320]) {
+      ctx.fillStyle = '#94a3b8'; rr(ctx, 62, y - 4, BUR.x - BUR.hw - 66, 8, 3); ctx.fill();
+      ctx.fillStyle = '#475569'; rr(ctx, BUR.x - BUR.hw - 7, y - 12, 7, 24, 2); ctx.fill();
+      rr(ctx, BUR.x + BUR.hw, y - 12, 7, 24, 2); ctx.fill();
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(61, y, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawStirrer() {
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+    rr(ctx, 104, 704, 316, 36, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(392, 722, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(130, 722, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.font = `600 13px ${FONT}`; ctx.textAlign = 'left';
+    ctx.fillText('agitateur magnétique', 142, 726);
+  }
+
+  function drawBurette() {
+    const x = BUR.x, hw = BUR.hw;
+    // verre (fond)
+    ctx.fillStyle = 'rgba(241,245,249,0.85)';
+    rr(ctx, x - hw, BUR.top, hw * 2, BUR.bot - BUR.top, [6, 6, 0, 0]); ctx.fill();
+    // liquide
+    const ly = yOfV(S.V);
+    const sol = S.rep === 'B' ? 'rgba(220,38,38,0.30)' : S.rep === 'A' ? 'rgba(226,232,240,0.6)' : 'rgba(252,165,165,0.35)';
+    if (S.V < VMAX) {
+      ctx.fillStyle = sol;
+      ctx.fillRect(x - hw + 2, ly, hw * 2 - 4, BUR.bot - ly);
+    }
+    // cône + tige
+    ctx.beginPath();
+    ctx.moveTo(x - hw, BUR.bot); ctx.lineTo(x - 4, BUR.bot + 20); ctx.lineTo(x - 4, TIP_Y - 10);
+    ctx.lineTo(x - 2, TIP_Y); ctx.lineTo(x + 2, TIP_Y); ctx.lineTo(x + 4, TIP_Y - 10);
+    ctx.lineTo(x + 4, BUR.bot + 20); ctx.lineTo(x + hw, BUR.bot);
+    ctx.fillStyle = S.V < VMAX ? sol : 'rgba(241,245,249,0.85)'; ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6; ctx.stroke();
+    // boules B
+    for (let j = S.V; j < VMAX; j++) {
+      const y = yOfV(j + 0.5);
+      const [bf, bs, bh] = colOf('B');
+      if (!S.spect) {
+        const off = (j % 2 === 0) ? -5 : 8;
+        drawBall(ctx, x + 1 + off, y, 6, bf, bs, bh);
+      } else {
+        drawBall(ctx, x - 4, y, 5.5, bf, bs, bh);
+        const [ff, fs] = colOf('F');
+        for (let i = 0; i < S.f; i++) drawDiamond(ctx, x + 6 + 5 * i, y + (i % 2 ? 2 : -2), 0.62, 0, ff, fs);
+      }
+    }
+    // ménisque
+    if (S.V < VMAX) {
+      ctx.beginPath(); ctx.moveTo(x - hw + 2, ly - 2); ctx.quadraticCurveTo(x, ly + 4, x + hw - 2, ly - 2);
+      ctx.strokeStyle = 'rgba(185,28,28,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    // graduations
+    ctx.strokeStyle = '#334155'; ctx.fillStyle = '#334155';
+    ctx.font = `600 13.5px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= VMAX; v++) {
+      const y = yOfV(v), major = v % 5 === 0;
+      ctx.lineWidth = major ? 1.3 : 0.8;
+      ctx.beginPath(); ctx.moveTo(x - hw, y); ctx.lineTo(x - hw + (major ? 11 : 6), y); ctx.stroke();
+      if (major) ctx.fillText(String(v), x - hw - 5, y);
+    }
+    // contour du tube
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(x - hw, BUR.bot); ctx.lineTo(x - hw, BUR.top + 6);
+    ctx.quadraticCurveTo(x - hw, BUR.top, x - hw + 6, BUR.top); ctx.lineTo(x + hw - 6, BUR.top);
+    ctx.quadraticCurveTo(x + hw, BUR.top, x + hw, BUR.top + 6); ctx.lineTo(x + hw, BUR.bot); ctx.stroke();
+    // reflet
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x + hw - 5, BUR.top + 10); ctx.lineTo(x + hw - 5, BUR.bot - 6); ctx.stroke();
+
+    // lecture du volume
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x + hw + 2, ly); ctx.lineTo(x + hw + 14, ly); ctx.stroke();
+    // texte avec indice : à l'équivalence « V versé = V_E = … mL »
+    const atEq = S.eqAt !== null && S.V === S.eqAt;
+    const parts = atEq ? [['V versé = V', 0], ['E', 1], [` = ${S.V} mL`, 0]] : [[`V versé = ${S.V} mL`, 0]];
+    const big = `700 15.5px ${FONT}`, small = `700 11px ${FONT}`;
+    let tw = 0;
+    for (const [t, sub] of parts) { ctx.font = sub ? small : big; tw += ctx.measureText(t).width; }
+    ctx.fillStyle = atEq ? '#dcfce7' : '#eef2ff'; rr(ctx, x + hw + 14, ly - 13, tw + 14, 26, 6); ctx.fill();
+    ctx.strokeStyle = atEq ? '#86efac' : '#c7d2fe'; ctx.stroke();
+    let tx = x + hw + 21;
+    ctx.fillStyle = atEq ? '#166534' : '#3730a3';
+    for (const [t, sub] of parts) {
+      ctx.font = sub ? small : big;
+      ctx.fillText(t, tx, ly + 0.5 + (sub ? 5 : 0));
+      tx += ctx.measureText(t).width;
+    }
+
+    // titre
+    ctx.fillStyle = '#475569'; ctx.font = `600 15px ${FONT}`;
+    ctx.fillText('Burette graduée :', x + hw + 8, BUR.top - 29);
+    ctx.fillText('Contient l\'espèce titrante B', x + hw + 8, BUR.top - 11);
+
+    // robinet
+    const hot = S.hover;
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.4;
+    rr(ctx, x - 12, TAP.y - 10, 24, 20, 5); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.translate(x, TAP.y); ctx.rotate(S.handle);
+    ctx.fillStyle = hot ? '#93c5fd' : '#f8fafc'; ctx.strokeStyle = hot ? '#2563eb' : '#475569'; ctx.lineWidth = 1.6;
+    rr(ctx, -30, -5, 60, 10, 5); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(x, TAP.y, 4, 0, Math.PI * 2); ctx.fill();
+
+    // indice « cliquer »
+    if (!S.clicked) {
+      const pulse = 0.5 + 0.5 * Math.sin(S.t * 5);
+      ctx.strokeStyle = `rgba(79,70,229,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, TAP.y, 34 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#4f46e5'; ctx.font = `700 15px ${FONT}`; ctx.textAlign = 'left';
+      ctx.fillText('← Cliquer sur le robinet', x + 44, TAP.y + 1);
+    }
+  }
+
+  function erlenPath(o, yb) {
+    const c = ER.cx, nh = ER.neckHW + o, bh = ER.baseHW + o;
+    ctx.beginPath();
+    ctx.moveTo(c - nh, ER.rimY + 6);
+    ctx.lineTo(c - nh, ER.neckBot - 12);
+    ctx.quadraticCurveTo(c - nh, ER.neckBot, c - nh - 6, ER.neckBot + 9);
+    ctx.lineTo(c - bh, ER.bot - 16);
+    ctx.quadraticCurveTo(c - bh - 2, yb, c - bh + 16, yb);
+    ctx.lineTo(c + bh - 16, yb);
+    ctx.quadraticCurveTo(c + bh + 2, yb, c + bh, ER.bot - 16);
+    ctx.lineTo(c + nh + 6, ER.neckBot + 9);
+    ctx.quadraticCurveTo(c + nh, ER.neckBot, c + nh, ER.neckBot - 12);
+    ctx.lineTo(c + nh, ER.rimY + 6);
+  }
+
+  function drawFlask() {
+    const sy = surfaceY(), c = ER.cx;
+    // fond de verre
+    erlenPath(0, ER.bot - 3); ctx.closePath();
+    ctx.fillStyle = 'rgba(248,250,252,0.6)'; ctx.fill();
+    // liquide
+    ctx.save();
+    erlenPath(0, ER.bot - 3); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = rgba(S.liq); ctx.fillRect(0, sy, W, H - sy);
+    ctx.restore();
+    // surface
+    const hw = halfW(sy);
+    ctx.strokeStyle = 'rgba(100,116,139,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(c - hw, sy); ctx.lineTo(c + hw, sy); ctx.stroke();
+    for (const r of S.ripples) {
+      const k2 = r.t / 0.6;
+      ctx.strokeStyle = `rgba(100,116,139,${0.6 * (1 - k2)})`;
+      ctx.beginPath(); ctx.ellipse(r.x, sy, 6 + 26 * k2, 2 + 4 * k2, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // barreau aimanté
+    const sw = 18 * Math.abs(Math.cos(S.t * 11)) + 5;
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+    rr(ctx, c - sw, ER.bot - 13, sw * 2, 7, 3.5); ctx.fill(); ctx.stroke();
+
+    // particules
+    for (const p of S.parts) if (!p.busy) drawPart(p);
+    for (const R of S.reacts) {
+      const g = Math.min(1, R.t / (0.7 * R.dur));
+      ctx.beginPath(); ctx.arc(R.tx, R.ty, 14 + 10 * g, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(250,204,21,${0.12 + 0.18 * g})`; ctx.fill();
+      for (const p of R.mem) drawPart(p);
+    }
+    for (const r of S.rings) {
+      const k2 = r.t / 0.7;
+      ctx.strokeStyle = `rgba(22,163,74,${0.8 * (1 - k2)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 10 + 26 * k2, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // verre
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+    erlenPath(2, ER.bot); ctx.stroke();
+    const nh = ER.neckHW + 2;
+    rr(ctx, c - nh - 5, ER.rimY, 2 * (nh + 5), 7, 3.5); ctx.fillStyle = '#f1f5f9'; ctx.fill(); ctx.stroke();
+    // reflets
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(c - ER.neckHW + 7, ER.rimY + 16); ctx.lineTo(c - ER.neckHW + 7, ER.neckBot - 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c - ER.neckHW - 14, ER.neckBot + 22); ctx.lineTo(c - ER.baseHW + 20, ER.bot - 30); ctx.stroke();
+    ctx.lineCap = 'butt';
+
+    ctx.fillStyle = '#475569'; ctx.font = `600 15px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('Erlenmeyer :', c + 48, ER.rimY + 30);
+    ctx.fillText('Contient l\'espèce titrée A', c + 48, ER.rimY + 49);
+  }
+
+  function drawDrops() {
+    for (const d of S.drops) {
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - 15);
+      ctx.bezierCurveTo(d.x + 11, d.y - 2, d.x + 10, d.y + 10, d.x, d.y + 10);
+      ctx.bezierCurveTo(d.x - 10, d.y + 10, d.x - 11, d.y - 2, d.x, d.y - 15);
+      ctx.save();
+      if (d.tiny) { ctx.translate(d.x, d.y); ctx.scale(0.55, 0.55); ctx.translate(-d.x, -d.y); }
+      ctx.fillStyle = S.rep === 'B' ? 'rgba(220,38,38,0.32)' : S.rep === 'A' ? 'rgba(226,232,240,0.7)' : 'rgba(252,165,165,0.45)'; ctx.fill();
+      ctx.strokeStyle = S.rep === 'A' ? 'rgba(100,116,139,0.4)' : 'rgba(220,38,38,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      const [bf, bs, bh] = colOf('B');
+      drawBall(ctx, d.x, d.y + 1, d.tiny ? 3 : 6, bf, bs, bh);
+      if (S.spect && !d.tiny) {
+        const [ff, fs] = colOf('F');
+        for (let i = 0; i < S.f; i++) drawDiamond(ctx, d.x + (i - (S.f - 1) / 2) * 6, d.y - 7 + (i % 2) * 3, 0.5, 0, ff, fs);
+      }
+    }
+  }
+
+  function drawScene() {
+    ctx.clearRect(0, 0, W, H);
+    drawStand();
+    drawStirrer();
+    drawFlask();
+    drawDrops();
+    drawBurette();
+  }
+
+  // ---------- Graphique ----------
+  function niceMax(v) { return Math.max(5, Math.ceil(v / 5) * 5); }
+  function drawGraph() {
+    const g = gctx, m = { l: 48, r: 16, t: 34, b: 38 };
+    const pw = GW - m.l - m.r, ph = GH - m.t - m.b;
+    g.clearRect(0, 0, GW, GH);
+    const ymax = niceMax(1.12 * Math.max(S.nA0, S.c * k(), S.d * k(), VMAX - VE(), S.spect ? S.e * S.nA0 : 0, S.spect ? S.f * VMAX : 0, 1));
+    const X = v => m.l + pw * v / VMAX, Y = n => m.t + ph * (1 - n / ymax);
+    g.font = `600 13px ${FONT}`; g.fillStyle = '#5d6678';
+    // grille
+    const ystep = ymax <= 10 ? 2 : ymax <= 25 ? 5 : 10;
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let n = 0; n <= ymax; n += ystep) {
+      g.strokeStyle = n === 0 ? '#94a3b8' : '#eef1f5'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(m.l, Y(n)); g.lineTo(GW - m.r, Y(n)); g.stroke();
+      g.fillText(String(n), m.l - 6, Y(n));
+    }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let v = 0; v <= VMAX; v += 5) {
+      g.strokeStyle = '#94a3b8';
+      g.beginPath(); g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(0) + 4); g.stroke();
+      g.fillText(String(v), X(v), Y(0) + 6);
+    }
+    g.textAlign = 'right'; g.fillText('V versé (mL)', GW - m.r, GH - 13);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('n (mmol)', m.l, 12);
+    g.strokeStyle = '#94a3b8'; g.beginPath(); g.moveTo(m.l, m.t); g.lineTo(m.l, Y(0)); g.stroke();
+
+    // équivalence
+    if (S.eqAt !== null) {
+      g.setLineDash([5, 4]); g.strokeStyle = '#4f46e5'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(X(S.eqAt), m.t); g.lineTo(X(S.eqAt), Y(0)); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#4f46e5'; g.font = `700 14px ${FONT}`; g.textBaseline = 'top';
+      const right = X(S.eqAt) > GW - 110;
+      g.textAlign = right ? 'right' : 'left';
+      g.fillText(`V_E = ${S.eqAt} mL`, X(S.eqAt) + (right ? -6 : 6), m.t);
+    }
+    // séries
+    const series = [['A', COL.A], ['B', COL.B], ['C', COL.C]].concat(S.d > 0 ? [['D', COL.D]] : [], S.spect ? [['E', COL.E], ['F', COL.F]] : []);
+    // droites superposées sur un segment : léger décalage vertical pour les voir toutes
+    const N = S.data.length, segOff = {};
+    for (const [key] of series) segOff[key] = new Array(Math.max(0, N - 1)).fill(0);
+    for (let v = 0; v < N - 1; v++) {
+      const d0 = S.data[v], d1 = S.data[v + 1]; if (!d0 || !d1) continue;
+      const groups = {};
+      for (const [key] of series) {
+        const id = d0[key].toFixed(6) + '|' + d1[key].toFixed(6);
+        (groups[id] = groups[id] || []).push(key);
+      }
+      for (const g of Object.values(groups)) if (g.length > 1)
+        g.forEach((key, i) => { segOff[key][v] = (i - (g.length - 1) / 2) * 2.4; });
+    }
+    for (const [key, col] of series) {
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2;
+      g.beginPath();
+      for (let v = 0; v < N - 1; v++) {
+        const d0 = S.data[v], d1 = S.data[v + 1]; if (!d0 || !d1) continue;
+        const o = segOff[key][v];
+        g.moveTo(X(v), Y(d0[key]) + o); g.lineTo(X(v + 1), Y(d1[key]) + o);
+      }
+      g.stroke();
+      S.data.forEach((d, v) => {
+        if (!d) return;
+        const o = v < N - 1 ? segOff[key][v] : (v > 0 ? segOff[key][v - 1] : 0);
+        g.beginPath(); g.arc(X(v), Y(d[key]) + o, 2.6, 0, Math.PI * 2); g.fill();
+      });
+    }
+    // légende
+    g.font = `600 13px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    let lx = m.l + 10; const ly = m.t + 6 + (S.eqAt !== null && X(S.eqAt) < m.l + 190 ? 18 : 0);
+    for (const [key, col, lab] of [['A', COL.A, 'n(A)'], ['B', COL.B, 'n(B)'], ['C', COL.C, 'n(C)']].concat(S.d > 0 ? [['D', COL.D, 'n(D)']] : [], S.spect ? [['E', COL.E, 'n(E)'], ['F', COL.F, 'n(F)']] : [])) {
+      g.fillStyle = col; g.fillRect(lx, ly - 1.5, 14, 3); g.fillStyle = '#1c2333'; g.fillText(lab, lx + 18, ly); lx += 66;
+    }
+  }
+
+  // ---------- Interface ----------
+  const $ = id => document.getElementById(id);
+  const ICONS = {
+    A: '<svg width="22" height="20" viewBox="0 0 18 16"><polygon points="9,1 17,15 1,15" fill="#2563eb" stroke="#1e3a8a"/></svg>',
+    B: '<svg width="20" height="20" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#dc2626" stroke="#7f1d1d"/></svg>',
+    C: '<svg width="20" height="20" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="#16a34a" stroke="#14532d"/></svg>',
+    E: '<svg width="19" height="19" viewBox="0 0 16 16"><path d="M8 1.5 A6.5 6.5 0 1 0 14.5 9 A5.2 5.2 0 0 1 8 1.5 Z" fill="#eab308" stroke="#a16207" stroke-width="1"/></svg>',
+    F: '<svg width="19" height="19" viewBox="0 0 16 16"><polygon points="8,1 13.5,8 8,15 2.5,8" fill="#ec4899" stroke="#9d174d" stroke-width="1"/></svg>',
+    D: '<svg width="21" height="21" viewBox="0 0 16 16"><polygon points="8,0.8 10,5.6 15.2,6 11.2,9.4 12.5,14.6 8,11.8 3.5,14.6 4.8,9.4 0.8,6 6,5.6" fill="#9333ea" stroke="#581c87" stroke-width="1"/></svg>'
+  };
+  function renderEq() {
+    const co = n => n === 1 ? '' : n;
+    const ICON = {};
+    for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) ICON[t] = (S.rep && S.rep !== t)
+      ? ICONS[t].replace(/fill="#[0-9a-f]+"/g, 'fill="#cbd5e1"').replace(/stroke="#[0-9a-f]+"/g, 'stroke="#64748b"') : ICONS[t];
+    $('equation').innerHTML =
+      `<span class="species"><span class="co">${co(S.a)}</span>A${ICON.A}</span><span class="plus">+</span>` +
+      `<span class="species"><span class="co">${co(S.b)}</span>B${ICON.B}</span><span class="arrow">→</span>` +
+      `<span class="species"><span class="co">${co(S.c)}</span>C${ICON.C}</span>` +
+      (S.d > 0 ? `<span class="plus">+</span><span class="species"><span class="co">${co(S.d)}</span>D${ICON.D}</span>` : '');
+    $('va').textContent = S.a; $('vb').textContent = S.b; $('vc').textContent = S.c; $('vd').textContent = S.d;
+    $('ve').textContent = S.e; $('vf').textContent = S.f;
+    $('spectLine').innerHTML = `Spectatrices : E${ICON.E} (avec A) · F${ICON.F} (avec B)`;
+    for (const id of ['spectRow', 'spectLine', 'legE', 'legF', 'rowE', 'rowF']) $(id).classList.toggle('hidden', !S.spect);
+    document.querySelectorAll('.round').forEach(bt => {
+      const v = S[bt.dataset.c], d = +bt.dataset.d, min = bt.dataset.c === 'd' ? 0 : 1;
+      bt.disabled = (d < 0 && v <= min) || (d > 0 && v >= 3);
+    });
+    $('legD').style.display = S.d > 0 ? '' : 'none';
+    $('rowD').style.display = S.d > 0 ? '' : 'none';
+  }
+  function configureSlider() {
+    const kmax = Math.max(1, Math.min(Math.floor(24 / S.a), Math.floor(18 / S.b), Math.floor(36 / (S.c + S.d)), S.spect ? Math.floor(24 / (S.a * S.e)) : 99));
+    const sl = $('nA');
+    sl.min = S.a; sl.step = S.a; sl.max = S.a * kmax;
+    let kk = Math.round(S.nA0 / S.a); kk = Math.max(1, Math.min(kmax, kk));
+    S.nA0 = S.a * kk; sl.value = S.nA0; $('nAval').textContent = mol(S.nA0);
+  }
+
+  function phase(c) {
+    if (S.landed === 0 && S.V === 0) return 'start';
+    if (c.A > 0 || S.reacts.length) return 'before';
+    return c.B === 0 ? 'eq' : 'after';
+  }
+
+  // Décompte physique : une icône par particule, qui apparaît ou disparaît
+  function tally(el, type, n) {
+    const live = [...el.children].filter(x => !x.classList.contains('out'));
+    for (let i = live.length; i < n; i++) {
+      const t = document.createElement('span'); t.className = `tk tk-${type} in`; el.appendChild(t);
+    }
+    for (let i = live.length - 1; i >= n; i--) {
+      const t = live[i]; t.classList.remove('in'); t.classList.add('out');
+      setTimeout(() => t.remove(), 560);
+    }
+  }
+
+  const frac = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+  let lastSig = '';
+  function updateUI() {
+    const c = counts();
+    const ph = phase(c);
+    const sig = [ph, c.A, c.B, c.C, c.D, c.E, c.F, S.spect, S.rep, S.tiny, S.drops.length, S.V, S.landed, S.cont, S.eqAt, S.showNums, S.reacts.length].join('|');
+    if (sig === lastSig) return; lastSig = sig;
+
+    const nq = (sp, sub, v) => `n(${sp})${sub ? `<sub>${sub}</sub>` : ''} = ${mol(v)}`;
+    $('iA').innerHTML = nq('A', '0', S.nA0);
+    $('iB').innerHTML = nq('B', ph === 'eq' ? 'E' : 'versé', S.landed);
+    $('iC').innerHTML = nq('C', 'formé', c.C);
+    $('pA').innerHTML = nq('A', '', c.A); $('pB').innerHTML = nq('B', '', c.B); $('pC').innerHTML = nq('C', '', c.C);
+    tally($('uA'), 'A', S.nA0); tally($('uB'), 'B', S.landed); tally($('uC'), 'C', c.C);
+    for (const id of ['pA', 'pB']) $(id).closest('tr').classList.toggle('eqrow', ph === 'eq');
+    tally($('tA'), 'A', c.A); tally($('tB'), 'B', c.B); tally($('tC'), 'C', c.C);
+    $('iD').innerHTML = nq('D', 'formé', c.D); $('pD').innerHTML = nq('D', '', c.D);
+    tally($('uD'), 'D', c.D); tally($('tD'), 'D', c.D);
+    if (S.spect) {
+      $('iE').innerHTML = nq('E', '0', S.e * S.nA0); $('pE').innerHTML = nq('E', '', c.E);
+      $('iF').innerHTML = nq('F', 'versé', S.f * S.landed); $('pF').innerHTML = nq('F', '', c.F);
+      tally($('uE'), 'E', S.e * S.nA0); tally($('tE'), 'E', c.E);
+      tally($('uF'), 'F', S.f * S.landed); tally($('tF'), 'F', c.F);
+    }
+
+
+    const nA0 = S.nA0, a = S.a, b = S.b;
+    let html = '';
+    if (ph === 'start') {
+      html = `<span class="phase ph-start">Début du titrage</span>
+        <p>L'erlenmeyer contient ${S.showNums ? `n(A)<sub>0</sub> = <b>${mol(nA0)}</b> de A` : 'l\'espèce A'}. Aucune espèce titrante n'a encore été versée.</p>`;
+    } else if (ph === 'before') {
+      html = `<span class="phase ph-before">Avant l'équivalence</span>
+        <p>L'espèce titrante B versée est <b>entièrement consommée</b> par la réaction : B est le <b>réactif limitant</b>, A est <b>en excès</b>.</p>
+        <p>A disparaît progressivement, ${S.d > 0 ? 'C et D se forment' : 'C se forme'}.</p>`;
+      if (b > 1 && c.B > 0 && c.B < b && !S.reacts.length)
+        html += `<p class="note">Une réaction nécessite ${b} particules B : la ou les particules B isolées attendent les suivantes.</p>`;
+    } else if (ph === 'eq') {
+      html = `<span class="phase ph-eq">Équivalence</span>
+        <p>A et B ont été introduits dans les <b>proportions stœchiométriques</b> : ils sont <b>tous les deux entièrement consommés</b>. Il y a changement de réactif limitant.</p>`;
+      if (S.rep === 'A') html += `<p class="note">Toute l'espèce titrée colorée a été consommée : la solution s'est décolorée.</p>`;
+      if (S.rep === 'B' && !S.tiny) html += `<p class="note">Cliquer sur le robinet pour ajouter une seule goutte supplémentaire.</p>`;
+      if (S.rep === 'B' && S.tiny) html += `<p class="note">Une seule goutte supplémentaire (volume négligeable, non comptée) apporte un très léger excès de B : la solution se colore. Le changement de couleur repère l'équivalence <b>à la goutte près</b>.</p>`;
+    } else {
+      html = `<span class="phase ph-after">Après l'équivalence</span>
+        <p>Tout A a été consommé : A est désormais le <b>réactif limitant</b>. B versé en surplus <b>ne réagit plus</b> et s'accumule dans l'erlenmeyer ; ${S.d > 0 ? 'C et D ne sont plus formés' : 'C n\'est plus formé'}.</p>`;
+    }
+    if (S.eqAt !== null && ph === 'eq') {
+      const nB = S.eqAt;
+      html += `<div class="relation">À l'équivalence :
+        <div class="fracline">${frac('n(A)<sub>0</sub>', 'a')} = ${frac('n(B)<sub>E</sub>', 'b')}
+          <span class="arr">⇒</span> ${frac(mol(nA0), a)} = ${frac(mol(nB), b)}</div></div>`;
+    }
+    if (S.spect) html += `<p class="note">Les espèces spectatrices E et F ne participent pas à la réaction : n(E) reste constante et n(F) augmente avec le volume versé.</p>`;
+    if (S.V >= VMAX) html += `<p class="note">La burette est vide : cliquer sur « Réinitialiser ».</p>`;
+    $('status').innerHTML = `<h2>Où en est le titrage ?</h2>` + html;
+  }
+
+  // ---------- Événements ----------
+  function toLocal(e) {
+    const r = cv.getBoundingClientRect();
+    return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+  }
+  const onTap = (x, y) => Math.abs(x - TAP.x) < 40 && Math.abs(y - TAP.y) < 26;
+  cv.addEventListener('pointerdown', e => {
+    const [x, y] = toLocal(e);
+    if (onTap(x, y)) tapAction();
+  });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = toLocal(e); S.hover = onTap(x, y); cv.style.cursor = S.hover ? 'pointer' : 'default';
+  });
+  cv.addEventListener('pointerleave', () => { S.hover = false; });
+
+  $('btnReset').onclick = reset;
+  document.querySelectorAll('.round').forEach(bt => bt.onclick = () => {
+    const key = bt.dataset.c;
+    S[key] = Math.max(key === 'd' ? 0 : 1, Math.min(3, S[key] + (+bt.dataset.d)));
+    renderEq(); configureSlider(); reset();
+  });
+  $('tSpect').onchange = e => { S.spect = e.target.checked; renderEq(); configureSlider(); reset(); };
+  $('nA').oninput = e => { S.nA0 = +e.target.value; $('nAval').textContent = mol(S.nA0); reset(); };
+  $('tNums').onchange = e => {
+    S.showNums = e.target.checked;
+    $('bilanCard').classList.toggle('hidden', !S.showNums);
+    lastSig = '';
+  };
+  function applyRep() {
+    const on = $('tRep').checked;
+    $('repMode').classList.toggle('hidden', !on);
+    S.rep = on ? $('repMode').value : null;
+    document.body.classList.toggle('rep-A', S.rep === 'A');
+    document.body.classList.toggle('rep-B', S.rep === 'B');
+    renderEq(); lastSig = '';
+  }
+  $('tRep').onchange = applyRep;
+  $('repMode').onchange = applyRep;
+  $('tGraph').onchange = e => { S.showGraph = e.target.checked; $('graphCard').classList.toggle('hidden', !S.showGraph); };
+  document.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space') return;
+    const el = document.activeElement;
+    if (el && el.tagName === 'INPUT' && !['range', 'checkbox'].includes(el.type)) return;
+    // la barre d'espace verse toujours une goutte (sans réactiver le dernier bouton cliqué)
+    e.preventDefault(); if (el && el.blur) el.blur(); tapAction();
+  });
+
+  // ---------- Boucle ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt);
+    drawScene();
+    if (S.showGraph) drawGraph();
+    updateUI();
+    requestAnimationFrame(loop);
+  }
+
+  renderEq(); configureSlider(); reset();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lastSig = ''; });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
